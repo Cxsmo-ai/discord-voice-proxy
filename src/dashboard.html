@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discord Voice Proxy — Live DSP Control</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #181b23; --border: #2a2f3d;
+    --text: #e6e9f0; --muted: #8f98ab; --accent: #5865f2;
+    --ok: #3ba55d; --warn: #faa61a; --bad: #ed4245;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #222633; font-size: 13px; gap: 10px; }
+  .row:last-child { border-bottom: none; }
+  button { background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 7px 12px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  button.sec { background: #2a2f3d; }
+  button.active { outline: 2px solid var(--ok); }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .pill.ok { background: rgba(59,165,93,.18); color: var(--ok); }
+  .pill.warn { background: rgba(250,166,26,.18); color: var(--warn); }
+  .pill.bad { background: rgba(237,66,69,.18); color: var(--bad); }
+  input[type="number"], select { background: #0f1117; color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 4px 8px; width: 115px; }
+  pre { background: #0b0d12; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 11px; max-height: 300px; overflow: auto; margin: 0; }
+  .risk { font-size: 12px; color: var(--warn); padding: 3px 0; }
+  #toast { display: none; background: rgba(250,166,26,.15); border: 1px solid var(--warn); color: var(--warn); padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; }
+</style>
+</head>
+<body>
+  <h1>Discord Voice Proxy — Live DSP Controller</h1>
+  <div class="sub">Real-time N-API interceptor for <code>discord_voice.node</code> (loopback-only, CSRF-protected)</div>
+
+  <div id="toast"></div>
+  <div class="presets" id="presets"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Status &amp; Non-Raw Risk Audit</h2>
+      <div class="row"><span>Override Engine</span><input type="checkbox" id="enabled" /></div>
+      <div class="row"><span>Active Preset</span><span id="presetName" class="pill ok">-</span></div>
+      <div class="row"><span>Active Connections</span><span id="connCount">0</span></div>
+      <div class="row"><span>Intercepted Calls / Fail-Opens</span><span><span id="eventCount">0</span> / <span id="failOpenCount">0</span></span></div>
+      <div style="margin-top:10px" id="risks"></div>
+      <div style="margin-top:10px; display:flex; flex-wrap:wrap; gap:8px;">
+        <button onclick="reapply()">Force Re-Apply</button>
+        <button class="sec" onclick="clearEvents()">Clear Log</button>
+        <button class="sec" onclick="window.location='/api/export'">Export JSON</button>
+        <button class="sec" onclick="resetDefaults()">Reset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Input WASAPI &amp; WebRTC APM</h2>
+      <div class="row"><span>bypassSystemProcessing (WASAPI Raw)</span><input type="checkbox" data-path="engine.bypassSystemProcessing" /></div>
+      <div class="row"><span>echoCancellation (AEC3 + HPF + Mono)</span><input type="checkbox" data-path="engine.echoCancellation" /></div>
+      <div class="row"><span>echoCancellationPreEcho</span><input type="checkbox" data-path="engine.echoCancellationPreEcho" /></div>
+      <div class="row"><span>builtInEchoCancellation</span><input type="checkbox" data-path="engine.builtInEchoCancellation" /></div>
+      <div class="row"><span>echoReferenceMode</span>
+        <select data-path="engine.echoReferenceMode" data-type="string">
+          <option value="auto">auto</option>
+          <option value="mix">mix</option>
+          <option value="loopback">loopback</option>
+        </select>
+      </div>
+      <div class="row"><span>noiseSuppression (WebRTC NS)</span><input type="checkbox" data-path="engine.noiseSuppression" /></div>
+      <div class="row"><span>noiseCancellation (Krisp NC)</span><input type="checkbox" data-path="engine.noiseCancellation" /></div>
+      <div class="row"><span>noiseCancellationDuringProcessing</span><input type="checkbox" data-path="engine.noiseCancellationDuringProcessing" /></div>
+      <div class="row"><span>skipNoiseCancellationIfMuted</span><input type="checkbox" data-path="engine.skipNoiseCancellationIfMuted" /></div>
+      <div class="row"><span>automaticGainControl (AGC1/2)</span><input type="checkbox" data-path="engine.automaticGainControl" /></div>
+      <div class="row"><span>AGC2 useAGC2 / enableAnalog / enableDigital</span>
+        <span>
+          <input type="checkbox" title="useAGC2" data-path="engine.automaticGainControlConfig.useAGC2" />
+          <input type="checkbox" title="enableAnalog" data-path="engine.automaticGainControlConfig.enableAnalog" />
+          <input type="checkbox" title="enableDigital" data-path="engine.automaticGainControlConfig.enableDigital" />
+        </span>
+      </div>
+      <div class="row"><span>AGC2 fixed_gain_db</span><input type="number" min="0" max="50" step="1" data-path="engine.automaticGainControlConfig.fixed_gain_db" /></div>
+    </div>
+
+    <div class="card">
+      <h2>Opus, VAD &amp; Connection Transport</h2>
+      <div class="row"><span>audioEncoder.channels (2 = kAudio music)</span><input type="number" min="1" max="24" data-path="connection.audioEncoder.channels" /></div>
+      <div class="row"><span>audioEncoder.rate (6000–510000 bps)</span><input type="number" min="6000" max="510000" step="8000" data-path="connection.audioEncoder.rate" /></div>
+      <div class="row"><span>audioEncoder.pacsize (480=10ms, 960=20ms)</span><input type="number" min="480" max="5760" step="480" data-path="connection.audioEncoder.pacsize" /></div>
+      <div class="row"><span>Strip RED Payload Type</span><input type="checkbox" data-path="connection.audioEncoder.stripRedPayloadType" /></div>
+      <div class="row"><span>fec (Opus In-Band FEC)</span><input type="checkbox" data-path="connection.fec" /></div>
+      <div class="row"><span>dtx (Discontinuous Transmission)</span><input type="checkbox" data-path="connection.dtx" /></div>
+      <div class="row"><span>packetLossRate (0.0–1.0)</span><input type="number" min="0" max="1" step="0.01" data-path="connection.packetLossRate" /></div>
+      <div class="row"><span>vadUseKrisp / vadAutoThreshold</span>
+        <span>
+          <input type="checkbox" title="vadUseKrisp" data-path="connection.inputModeOptions.vadUseKrisp" />
+          <input type="checkbox" title="vadAutoThreshold" data-path="connection.inputModeOptions.vadAutoThreshold" />
+        </span>
+      </div>
+      <div class="row"><span>voiceChannelCountCap / SampleRateCap</span>
+        <span>
+          <input type="number" style="width:52px" min="1" max="24" data-path="module.voiceChannelCountCap" />
+          <input type="number" style="width:74px" min="8000" max="48000" step="8000" data-path="module.voiceSampleRateCap" />
+        </span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Output Mixer, Limiter, Ducking &amp; NetEq</h2>
+      <div class="row"><span>audioMixerOptions.limiterEnabled</span><input type="checkbox" data-path="engine.audioMixerOptions.limiterEnabled" /></div>
+      <div class="row"><span>audioMixerOptions.isSpatial (Steam Audio)</span><input type="checkbox" data-path="engine.audioMixerOptions.isSpatial" /></div>
+      <div class="row"><span>distanceAttenuation / reflections</span>
+        <span>
+          <input type="checkbox" title="distanceAttenuationEnabled" data-path="engine.audioMixerOptions.distanceAttenuationEnabled" />
+          <input type="checkbox" title="reflectionsEnabled" data-path="engine.audioMixerOptions.reflectionsEnabled" />
+        </span>
+      </div>
+      <div class="row"><span>ducking (Windows OS Ducking)</span><input type="checkbox" data-path="engine.ducking" /></div>
+      <div class="row"><span>attenuation / Self / Others</span>
+        <span>
+          <input type="checkbox" title="attenuation" data-path="connection.attenuation" />
+          <input type="checkbox" title="attenuateWhileSpeakingSelf" data-path="connection.attenuateWhileSpeakingSelf" />
+          <input type="checkbox" title="attenuateWhileSpeakingOthers" data-path="connection.attenuateWhileSpeakingOthers" />
+        </span>
+      </div>
+      <div class="row"><span>prioritySpeakerDucking (0.0–1.0)</span><input type="number" min="0" max="1" step="0.05" data-path="connection.prioritySpeakerDucking" /></div>
+      <div class="row"><span>soundshareDiscardRearChannels / sidechain</span>
+        <span>
+          <input type="checkbox" title="soundshareDiscardRearChannels" data-path="connection.soundshareDiscardRearChannels" />
+          <input type="checkbox" title="sidechainCompression" data-path="module.sidechainCompression" />
+        </span>
+      </div>
+      <div class="row"><span>windowsOutputBufferDurationMs</span><input type="number" min="0" max="200" step="5" data-path="engine.windowsOutputBufferDurationMs" /></div>
+      <div class="row"><span>minJitterBuffer / minOutputDelay</span>
+        <span>
+          <input type="number" style="width:60px" min="0" max="500" data-path="connection.minimumJitterBufferLevel" />
+          <input type="number" style="width:60px" min="0" max="500" data-path="connection.minimumOutputDelay" />
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h2>Local Discord Canary Diagnostics</h2>
+      <pre id="diag">Loading diagnostics...</pre>
+    </div>
+    <div class="card">
+      <h2>Live Intercepted Native Calls (Latest 25)</h2>
+      <pre id="events">Waiting for Discord voice calls...</pre>
+    </div>
+  </div>
+
+<script>
+function getByPath(obj, pathStr) {
+  return pathStr.split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), obj);
+}
+
+function setByPathPatch(pathStr, value) {
+  const keys = pathStr.split('.');
+  const root = {};
+  let cur = root;
+  for (let i = 0; i < keys.length - 1; i++) {
+    cur[keys[i]] = {};
+    cur = cur[keys[i]];
+  }
+  cur[keys[keys.length - 1]] = value;
+  return root;
+}
+
+function showWarnings(warnings) {
+  const el = document.getElementById('toast');
+  if (!warnings || warnings.length === 0) {
+    el.style.display = 'none';
+    return;
+  }
+  el.textContent = warnings.join(' | ');
+  el.style.display = 'block';
+}
+
+async function api(pathStr, method = 'GET', body) {
+  const res = await fetch(pathStr, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return res.json();
+}
+
+function render(data) {
+  const st = data.status;
+  document.getElementById('enabled').checked = !!data.config.enabled;
+  document.getElementById('presetName').textContent = data.config.preset;
+  document.getElementById('connCount').textContent = st.activeConnectionCount;
+  document.getElementById('eventCount').textContent = st.totalEvents;
+  document.getElementById('failOpenCount').textContent = st.failOpenCount || 0;
+
+  const presetsEl = document.getElementById('presets');
+  presetsEl.innerHTML = '';
+  for (const [name, info] of Object.entries(data.presets)) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.title = info.description;
+    b.className = data.config.preset === name ? 'active' : 'sec';
+    b.onclick = async () => { await api('/api/preset', 'POST', { name }); showWarnings([]); refresh(); };
+    presetsEl.appendChild(b);
+  }
+
+  document.querySelectorAll('[data-path]').forEach((el) => {
+    const val = getByPath(data.config, el.dataset.path);
+    if (el.type === 'checkbox') el.checked = !!val;
+    else if (val !== undefined) el.value = val;
+  });
+
+  const allRisks = [...(st.engineRisks || []), ...(st.connections || []).flatMap(c => c.risks || [])];
+  const risksEl = document.getElementById('risks');
+  if (allRisks.length === 0) {
+    risksEl.innerHTML = '<span class="pill ok">NO NON-RAW DSP RISKS DETECTED</span>';
+  } else {
+    risksEl.innerHTML = allRisks.map(r => '<div class="risk">⚠ ' + r + '</div>').join('');
+  }
+}
+
+async function refresh() {
+  const [st, ev] = await Promise.all([api('/api/status'), api('/api/events')]);
+  render(st);
+  const latest = (ev.events || []).slice(-25).reverse();
+  document.getElementById('events').textContent = latest.length
+    ? JSON.stringify(latest, null, 2)
+    : 'No intercepted calls yet.';
+}
+
+async function loadDiag() {
+  const d = await api('/api/diagnostics');
+  document.getElementById('diag').textContent = JSON.stringify(d, null, 2);
+}
+
+async function reapply() { await api('/api/reapply', 'POST', {}); refresh(); }
+async function clearEvents() { await api('/api/events/clear', 'POST', {}); refresh(); }
+async function resetDefaults() { await api('/api/reset', 'POST', {}); showWarnings([]); refresh(); }
+
+document.getElementById('enabled').addEventListener('change', async (e) => {
+  const res = await api('/api/config', 'POST', { enabled: e.target.checked });
+  showWarnings(res.warnings);
+  refresh();
+});
+
+document.querySelectorAll('[data-path]').forEach((el) => {
+  el.addEventListener('change', async () => {
+    let val;
+    if (el.type === 'checkbox') val = el.checked;
+    else if (el.dataset.type === 'string') val = el.value;
+    else val = Number(el.value);
+    const patch = setByPathPatch(el.dataset.path, val);
+    if (el.dataset.path === 'connection.audioEncoder.rate') {
+      patch.connection.encodingVoiceBitRate = val;
+    }
+    const res = await api('/api/config', 'POST', patch);
+    showWarnings(res.warnings);
+    refresh();
+  });
+});
+
+refresh();
+loadDiag();
+setInterval(refresh, 2000);
+</script>
+</body>
+</html>

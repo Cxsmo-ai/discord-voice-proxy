@@ -1,0 +1,33 @@
+{
+  "name": "discord-voice-proxy",
+  "version": "1.0.0",
+  "description": "Drop-in real-time N-API proxy, super-native Discord/Vencord menu UI, and Fullband Stereo CELT raw audio controller for Discord discord_voice.node",
+  "main": "src/dropin-index.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Cxsmo-ai/discord-voice-proxy.git"
+  },
+  "homepage": "https://github.com/Cxsmo-ai/discord-voice-proxy#readme",
+  "bugs": {
+    "url": "https://github.com/Cxsmo-ai/discord-voice-proxy/issues"
+  },
+  "keywords": [
+    "discord",
+    "vencord",
+    "equicord",
+    "discord-voice",
+    "opus",
+    "celt",
+    "wasapi-raw",
+    "audio-dsp"
+  ],
+  "scripts": {
+    "test": "node test/audio-pipeline.test.js",
+    "dev:ui": "node src/standalone-ui.js",
+    "diag": "node src/diagnostics.js",
+    "cli": "node src/cli.js",
+    "stats": "node scripts/track-downloads.js",
+    "pack:release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1"
+  },
+  "license": "MIT"
+}

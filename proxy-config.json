@@ -1,0 +1,82 @@
+{
+  "port": 47621,
+  "logCalls": true,
+  "preset": "ultimate-celt-raw",
+  "description": "Exhaustive binary-verified flagship: WASAPI raw + 20ms buffer, bit-exact APM bypass, Krisp off, 100% Fullband Stereo CELT (510 kbps, callMin/call/callMax=510k, encodingBitRate=510k, DSCP QoS, minOutputDelay=0), input/output unity gain & anti-clipping locks, untouched L/R spatial pan, output limiter/ducking/sidechain/HRTF all off.",
+  "enabled": true,
+  "engine": {
+    "bypassSystemProcessing": true,
+    "inputVolume": 100,
+    "windowsOutputBufferDurationMs": 20,
+    "builtInEchoCancellation": false,
+    "echoCancellation": false,
+    "echoCancellationPreEcho": false,
+    "echoReferenceMode": "auto",
+    "noiseSuppression": false,
+    "noiseCancellation": false,
+    "noiseCancellationDuringProcessing": false,
+    "skipNoiseCancellationIfMuted": true,
+    "automaticGainControl": false,
+    "automaticGainControlConfig": {
+      "enabled": false,
+      "useAGC2": true,
+      "enableAnalog": false,
+      "enableDigital": false,
+      "fixed_gain_db": 0,
+      "initial_gain_db": 0,
+      "max_gain_db": 0,
+      "max_gain_change_db_per_second": 0,
+      "headroom_db": 0,
+      "max_output_noise_level_dbfs": -50
+    },
+    "ducking": false,
+    "idleJitterBufferFlush": false,
+    "audioMixerOptions": {
+      "isSpatial": false,
+      "limiterEnabled": false,
+      "distanceAttenuationEnabled": false,
+      "reflectionsEnabled": false
+    }
+  },
+  "connection": {
+    "audioEncoder": {
+      "channels": 2,
+      "freq": 48000,
+      "pacsize": 960,
+      "rate": 510000,
+      "maxPlaybackRate": 48000,
+      "cbr": false,
+      "stripRedPayloadType": true
+    },
+    "encodingBitRate": 510000,
+    "encodingVoiceBitRate": 510000,
+    "callMinBitRate": 510000,
+    "callBitRate": 510000,
+    "callMaxBitRate": 510000,
+    "minimumOutputDelay": 0,
+    "qos": true,
+    "fec": false,
+    "dtx": false,
+    "packetLossRate": 0,
+    "attenuation": false,
+    "attenuationFactor": 0,
+    "attenuateWhileSpeakingSelf": false,
+    "attenuateWhileSpeakingOthers": false,
+    "prioritySpeakerDucking": 0,
+    "soundshareDiscardRearChannels": false,
+    "audioLatencyMeasurement": false,
+    "inputModeOptions": {
+      "vadUseKrisp": false,
+      "vadAutoThreshold": false
+    }
+  },
+  "module": {
+    "sidechainCompression": false,
+    "voiceChannelCountCap": 2,
+    "voiceSampleRateCap": 48000,
+    "lockInputUnityGain": true,
+    "lockOutputUnityGain": false,
+    "preventOutputClipping": true,
+    "lockStereoSpatialIntegrity": true
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "repo": "Cxsmo-ai/discord-voice-proxy",
+  "updatedAt": "2027-01-01T05:46:01.060Z",
+  "totalDownloads": 3,
+  "releaseCount": 1,
+  "releases": [
+    {
+      "tag": "v1.0.0",
+      "name": "Discord Voice Proxy v1.0.0",
+      "publishedAt": "2027-01-01T00:12:39Z",
+      "totalDownloads": 3,
+      "assets": [
+        {
+          "name": "discord-voice-proxy-v1.0.0-windows.zip",
+          "downloads": 1,
+          "sizeBytes": 60543,
+          "url": "https://github.com/Cxsmo-ai/discord-voice-proxy/releases/download/v1.0.0/discord-voice-proxy-v1.0.0-windows.zip"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "downloads": 1,
+          "sizeBytes": 214,
+          "url": "https://github.com/Cxsmo-ai/discord-voice-proxy/releases/download/v1.0.0/SHA256SUMS.txt"
+        },
+        {
+          "name": "voiceProxyNative-vencord-plugin-v1.0.0.zip",
+          "downloads": 1,
+          "sizeBytes": 8643,
+          "url": "https://github.com/Cxsmo-ai/discord-voice-proxy/releases/download/v1.0.0/voiceProxyNative-vencord-plugin-v1.0.0.zip"
+        }
+      ]
+    }
+  ]
+}
